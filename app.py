@@ -2,144 +2,159 @@ import streamlit as st
 from manager import manager
 import time
 
-# Configuración de página más amplia y limpia
-st.set_page_config(page_title="Ghost Stack AI", page_icon="🃏", layout="centered")
+# Configuración de página
+st.set_page_config(page_title="Ghost Stack AI", page_icon="🟢", layout="centered")
 
-# --- ARQUITECTURA VISUAL (CSS) ---
-# Aquí creamos el estilo "Flash Card" con sombras y bordes redondeados
+# --- ARQUITECTURA VISUAL (CSS VERDE MATRIX) ---
 st.markdown("""
     <style>
     /* Fondo general */
     .stApp {
-        background-color: #0E1117;
+        background-color: #050505;
+        color: #e0e0e0;
     }
 
     /* Estilo de la Tarjeta (Flash Card) */
     .flash-card {
-        background-color: #1E1E1E;
-        border-radius: 15px;
+        background-color: #111;
+        border-radius: 12px;
         padding: 20px;
-        margin-bottom: 25px;
-        border: 1px solid #333;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-        transition: transform 0.2s, border-color 0.2s;
+        margin-bottom: 10px;
+        border-left: 5px solid #00E676; /* VERDE NEÓN */
+        border-right: 1px solid #222;
+        border-top: 1px solid #222;
+        border-bottom: 1px solid #222;
+        box-shadow: 0 4px 10px rgba(0, 230, 118, 0.1);
+        transition: transform 0.2s;
     }
 
-    /* Efecto al pasar el mouse (Hover) */
     .flash-card:hover {
-        transform: translateY(-3px);
-        border-color: #FF4B4B;
-        box-shadow: 0 8px 15px rgba(255, 75, 75, 0.1);
+        transform: translateX(5px);
+        box-shadow: 0 4px 20px rgba(0, 230, 118, 0.2);
     }
 
-    /* Tipografía */
-    h3 {
-        color: #FAFAFA;
-        font-family: 'Helvetica Neue', sans-serif;
-        margin-top: 0;
-    }
+    /* Tipografía y Colores */
+    h1 { color: #00E676 !important; }
+    h3 { color: #fff; margin-top: 0; font-family: monospace; }
+
     .role-badge {
-        background-color: #262730;
-        color: #FF4B4B;
-        padding: 4px 8px;
-        border-radius: 5px;
-        font-size: 0.8rem;
+        background-color: #003311;
+        color: #00E676;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 0.75rem;
         font-weight: bold;
-        border: 1px solid #FF4B4B;
+        border: 1px solid #00E676;
         margin-bottom: 10px;
         display: inline-block;
-    }
-    .goal-text {
-        color: #A0A0A0;
-        font-style: italic;
-        margin-bottom: 15px;
-        font-size: 0.95rem;
+        font-family: monospace;
     }
 
-    /* Botones */
+    .goal-text {
+        color: #888;
+        font-style: italic;
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+    }
+
+    /* Botón Principal */
     .stButton button {
-        border-radius: 8px;
+        background-color: #00E676;
+        color: #000;
         font-weight: bold;
+        border: none;
+        border-radius: 5px;
+        transition: all 0.3s;
+    }
+    .stButton button:hover {
+        background-color: #00B359;
+        box-shadow: 0 0 10px #00E676;
+    }
+
+    /* Mensajes de éxito */
+    .stSuccess {
+        background-color: #003311;
+        color: #00E676;
+        border: 1px solid #00E676;
     }
     </style>
 """, unsafe_allow_html=True)
 
 # --- ENCABEZADO ---
-st.title("🃏 Ghost Stack: Deck")
-st.markdown("Genera tu mano de cartas ganadora con **IA Local**.")
+st.title("🟢 Ghost Stack: Protocolo")
+st.markdown("Sistema de orquestación táctica activado.")
 
 # --- BARRA LATERAL (INPUT) ---
 with st.sidebar:
-    st.header("🎛️ Configuración")
+    st.header("💻 Terminal de Entrada")
     project_idea = st.text_area(
-        "Misión del Proyecto:",
+        "Directriz del Proyecto:",
         height=150,
-        placeholder="Ej: Un SaaS para abogados que automatiza contratos con IA..."
+        placeholder="> Ingrese parámetros de la misión..."
     )
 
-    st.info("Asegúrate de tener **Ollama** corriendo.")
-    generate_btn = st.button("✨ Repartir Cartas (Generar)", type="primary")
+    st.markdown("---")
+    st.caption("Estado del Sistema: **EN LÍNEA**")
+    generate_btn = st.button("⚡ EJECUTAR SECUENCIA", type="primary")
 
-# --- LÓGICA PRINCIPAL ---
+# --- LÓGICA DE EJECUCIÓN SECUENCIAL ---
 if generate_btn and project_idea:
     st.divider()
 
-    # Feedback visual de carga
-    with st.status("🧠 La IA está diseñando la estrategia...", expanded=True) as status:
-        st.write("Conectando con Llama 3.2 local...")
-        try:
-            # Llamada al Backend
-            blueprint = manager.generate_blueprint(project_idea)
-            status.update(label="¡Estrategia Completa!", state="complete", expanded=False)
-        except Exception as e:
-            st.error(f"Error de conexión: {e}")
-            st.stop()
+    # Contenedor para ir apilando las tarjetas una por una
+    results_container = st.container()
 
-    # --- RENDERIZADO DE FLASH CARDS ---
-    st.markdown("### 🚀 Tu Flujo de Trabajo")
+    # Iteramos sobre las fases definidas en el manager
+    for phase_name, context in manager.phases.items():
 
-    for phase_name, data in blueprint.items():
-        tool_info = data["context"]
+        # 1. Feedback visual de "Pensando..."
+        with st.status(f"⚙️ Procesando: {phase_name}...", expanded=True) as status:
+            start_time = time.time()
 
-        # Recuperación segura de datos (evita el error KeyError)
-        goal_text = tool_info.get('goal', tool_info.get('action', 'Objetivo no definido'))
-        role_text = tool_info.get('role', 'Agente IA')
+            # 2. Llamada a Ollama (Generación individual)
+            generated_prompt = manager.generate_single_phase_prompt(phase_name, project_idea)
 
-        # Contenedor visual de la tarjeta
-        # Usamos HTML para el estilo y st.code/st.button para la funcionalidad
+            # Simulación de velocidad de terminal (opcional, se siente bien)
+            elapsed = time.time() - start_time
+            if elapsed < 1: time.sleep(0.5)
+
+            status.update(label=f"✅ {phase_name} :: Completado", state="complete", expanded=False)
+
+        # 3. Renderizamos la tarjeta INMEDIATAMENTE debajo del status
+        tool_info = context
+        goal_text = tool_info.get('goal', 'Objetivo indefinido')
+        role_text = tool_info.get('role', 'AI Agent')
+
         with st.container():
+            # Encabezado con Chulo Verde
+            st.markdown(f"### ✅ {phase_name}")
+
+            # La tarjeta Flash Card
             st.markdown(f"""
             <div class="flash-card">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <h3>{phase_name}</h3>
-                    <span style="font-size: 1.5rem;">🔗</span>
+                <div style="display:flex; justify-content:space-between;">
+                    <span class="role-badge">{role_text}</span>
+                    <span style="color:#00E676;">● Active</span>
                 </div>
-                <div class="role-badge">{role_text} @ {tool_info['tool']}</div>
-                <p class="goal-text">"{goal_text}"</p>
+                <p class="goal-text">Objetivo: {goal_text}</p>
+                <p style="color: #fff; font-weight: bold; margin-bottom: 5px;">Herramienta: {tool_info['tool']}</p>
             </div>
             """, unsafe_allow_html=True)
 
-            # El contenido funcional va JUSTO DEBAJO del encabezado visual para mantener interactividad
-            col1, col2 = st.columns([0.8, 0.2])
-
+            col1, col2 = st.columns([0.85, 0.15])
             with col1:
-                # Usamos st.code porque tiene botón de COPIAR nativo
-                st.code(data["prompt"], language="markdown")
-
+                st.code(generated_prompt, language="markdown")
             with col2:
-                # Espaciador para alinear el botón abajo
                 st.write("")
-                st.write("")
-                st.link_button("Ir a la App ↗", tool_info['url'], use_container_width=True)
+                st.write("")  # Espaciado para alinear
+                st.link_button("Ir ↗", tool_info['url'])
 
-            # Espacio entre tarjetas fuera del HTML
-            st.markdown("<br>", unsafe_allow_html=True)
+            st.divider()  # Línea separadora verde sutil (por el tema dark)
 
 elif not project_idea:
-    # Estado vacío (Empty State) bonito
     st.markdown("""
-    <div style="text-align: center; padding: 50px; opacity: 0.5;">
-        <h2>☁️</h2>
-        <p>Esperando tu próxima gran idea...</p>
+    <div style="border: 1px dashed #333; padding: 40px; text-align: center; border-radius: 10px; color: #444;">
+        Waiting for input stream...<br>
+        <span style="color: #00E676;">█</span>
     </div>
     """, unsafe_allow_html=True)
